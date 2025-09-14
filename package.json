@@ -1,0 +1,28 @@
+{
+  "name": "pocket-pay",
+  "version": "1.0.0",
+  "description": "Pocket Pay is a prototype **sub-wallet system** where users can create multiple “pockets” linked to their main balance, receive payments via unique QR codes, and withdraw funds back into the main account.",
+  "main": "server.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/synakr/pocket-pay.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/synakr/pocket-pay/issues"
+  },
+  "homepage": "https://github.com/synakr/pocket-pay#readme",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "qrcode": "^1.5.4",
+    "sqlite": "^5.1.1",
+    "sqlite3": "^5.1.7"
+  }
+}

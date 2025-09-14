@@ -1,0 +1,19 @@
+# Node modules
+node_modules/
+
+# SQLite database
+wallet.db
+
+# npm logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment files (if any)
+.env
+
+# MacOS
+.DS_Store
+
+# VS Code
+.vscode/

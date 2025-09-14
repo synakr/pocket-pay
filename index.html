@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Pocket Wallet MVP</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      margin: 0;
+      background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
+      min-height: 100vh;
+      color: #222;
+    }
+    .container {
+      max-width: 600px;
+      margin: 40px auto;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      padding: 32px 24px;
+    }
+    h1 {
+      color: #2b5876;
+      text-align: center;
+      margin-bottom: 32px;
+      letter-spacing: 1px;
+    }
+    .section {
+      margin-bottom: 32px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #eee;
+    }
+    .section:last-child {
+      border-bottom: none;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    input {
+      margin: 5px 0 15px 0;
+      padding: 8px 12px;
+      border: 1px solid #b0c4de;
+      border-radius: 6px;
+      width: 100%;
+      box-sizing: border-box;
+      font-size: 1rem;
+      transition: border-color 0.2s;
+    }
+    input:focus {
+      border-color: #2b5876;
+      outline: none;
+    }
+    button {
+      margin: 5px 8px 5px 0;
+      padding: 8px 18px;
+      background: linear-gradient(90deg, #2b5876 0%, #4e4376 100%);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(43,88,118,0.08);
+      transition: background 0.2s;
+    }
+    button:hover {
+      background: linear-gradient(90deg, #4e4376 0%, #2b5876 100%);
+    }
+    .card {
+      border: 1px solid #b0c4de;
+      border-radius: 10px;
+      padding: 16px;
+      margin: 12px 0;
+      background: #f6faff;
+      box-shadow: 0 2px 8px rgba(43,88,118,0.04);
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .card img {
+      max-width: 100px;
+      border-radius: 4px;
+      background: #fff;
+      border: 1px solid #eee;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .error {
+      color: #d8000c;
+      background: #ffd2d2;
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-top: 8px;
+    }
+    .success {
+      color: #4F8A10;
+      background: #DFF2BF;
+      padding: 8px 12px;
+      border-radius: 6px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Pocket Wallet</h1>
+
+    <!-- Section: Create User -->
+    <div class="section">
+      <h2>Create User</h2>
+      <label for="username">Name</label>
+      <input id="username" placeholder="Enter name" />
+      <button onclick="createUser()">Create User</button>
+      <div id="userInfo"></div>
+    </div>
+
+    <!-- Section: User Actions -->
+    <div class="section">
+      <h2>User Actions</h2>
+      <label for="userId">User ID</label>
+      <input id="userId" placeholder="User ID" />
+      <button onclick="getUser()">Get User Info</button>
+      <button onclick="createPocket()">Create Pocket</button>
+      <div id="userData"></div>
+    </div>
+
+    <!-- Section: Pocket Actions -->
+    <div class="section">
+      <h2>Pocket Actions</h2>
+      <label for="pocketId">Pocket ID</label>
+      <input id="pocketId" placeholder="Pocket ID" />
+      <label for="amount">Amount</label>
+      <input id="amount" placeholder="Amount" />
+      <button onclick="payPocket()">Pay Pocket</button>
+      <button onclick="withdrawPocket()">Withdraw</button>
+      <div id="pocketData"></div>
+    </div>
+  </div>
+
+  <script>
+    // Base API URL
+    const base = "http://localhost:3000";
+
+    /**
+     * Render user info and pockets
+     * @param {Object} user - User object
+     * @param {Array} pockets - Array of pocket objects
+     */
+    function showUser(user, pockets) {
+      let html = `
+        <h3>User: ${user.name} (ID: ${user.id})</h3>
+        <p>Main Balance: <b>Rs ${user.main_balance}</b></p>
+        <h4>Pockets:</h4>
+      `;
+      if (pockets.length === 0) {
+        html += "<p>No pockets yet.</p>";
+      } else {
+        pockets.forEach(p => {
+          html += `
+            <div class="card">
+              <div>
+                <p><b>Pocket ID:</b> ${p.id}</p>
+                <p><b>Balance:</b> Rs ${p.balance}</p>
+              </div>
+              <div>
+                <p><b>QR Code:</b></p>
+                <img src="${p.qr_code}" alt="QR for Pocket ${p.id}" />
+              </div>
+            </div>
+          `;
+        });
+      }
+      document.getElementById("userData").innerHTML = html;
+    }
+
+    /**
+     * Create a new user
+     */
+    async function createUser() {
+      const name = document.getElementById("username").value.trim();
+      if (!name) {
+        document.getElementById("userInfo").innerHTML = '<div class="error">Please enter a name.</div>';
+        return;
+      }
+      try {
+        const res = await fetch(base + "/user", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({ name })
+        });
+        const data = await res.json();
+        document.getElementById("userInfo").innerHTML =
+          `<div class="success">Created User: ${data.name} (ID: ${data.id}) with Rs ${data.main_balance}</div>`;
+      } catch (err) {
+        document.getElementById("userInfo").innerHTML = '<div class="error">Error creating user.</div>';
+      }
+    }
+
+    /**
+     * Fetch and display user info
+     */
+    async function getUser() {
+      const id = document.getElementById("userId").value.trim();
+      if (!id) {
+        document.getElementById("userData").innerHTML = '<div class="error">Please enter a User ID.</div>';
+        return;
+      }
+      try {
+        const res = await fetch(base + "/user/" + id);
+        const data = await res.json();
+        if (data.user) {
+          showUser(data.user, data.pockets);
+        } else {
+          document.getElementById("userData").innerHTML = `<div class="error">${data.error || 'User not found.'}</div>`;
+        }
+      } catch (err) {
+        document.getElementById("userData").innerHTML = '<div class="error">Error fetching user info.</div>';
+      }
+    }
+
+    /**
+     * Create a new pocket for user
+     */
+    async function createPocket() {
+      const id = document.getElementById("userId").value.trim();
+      if (!id) {
+        document.getElementById("userData").innerHTML = '<div class="error">Please enter a User ID.</div>';
+        return;
+      }
+      try {
+        await fetch(base + "/user/" + id + "/pocket", { method: "POST" });
+        await getUser(); // refresh user info
+      } catch (err) {
+        document.getElementById("userData").innerHTML = '<div class="error">Error creating pocket.</div>';
+      }
+    }
+
+    /**
+     * Pay to a pocket
+     */
+    async function payPocket() {
+      const id = document.getElementById("pocketId").value.trim();
+      const amount = parseInt(document.getElementById("amount").value);
+      if (!id || isNaN(amount) || amount <= 0) {
+        document.getElementById("pocketData").innerHTML = '<div class="error">Enter valid Pocket ID and Amount.</div>';
+        return;
+      }
+      try {
+        const res = await fetch(base + "/pocket/" + id + "/pay", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({ amount })
+        });
+        const data = await res.json();
+        if (data.error) {
+          document.getElementById("pocketData").innerHTML = `<div class="error">${data.error}</div>`;
+        } else {
+          document.getElementById("pocketData").innerHTML =
+            `<div class="success">Paid Rs ${amount} to Pocket ${id}. New Balance: Rs ${data.balance}</div>`;
+          await getUser();
+        }
+      } catch (err) {
+        document.getElementById("pocketData").innerHTML = '<div class="error">Error paying to pocket.</div>';
+      }
+    }
+
+    /**
+     * Withdraw from a pocket
+     */
+    async function withdrawPocket() {
+      const id = document.getElementById("pocketId").value.trim();
+      const amount = parseInt(document.getElementById("amount").value);
+      if (!id || isNaN(amount) || amount <= 0) {
+        document.getElementById("pocketData").innerHTML = '<div class="error">Enter valid Pocket ID and Amount.</div>';
+        return;
+      }
+      try {
+        const res = await fetch(base + "/pocket/" + id + "/withdraw", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({ amount })
+        });
+        const data = await res.json();
+        if (data.error) {
+          document.getElementById("pocketData").innerHTML = `<div class="error">${data.error}</div>`;
+        } else {
+          document.getElementById("pocketData").innerHTML =
+            `<div class="success">Withdrew Rs ${amount} from Pocket ${id}. Main Balance: Rs ${data.user.main_balance}</div>`;
+          await getUser();
+        }
+      } catch (err) {
+        document.getElementById("pocketData").innerHTML = '<div class="error">Error withdrawing from pocket.</div>';
+      }
+    }
+  </script>
+</body>
+</html>
